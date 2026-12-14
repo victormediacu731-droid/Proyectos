@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Control de proyectos</title>
-<meta name="claude:search" content="App móvil para subcontratistas de construcción: registra metrados por partida, cubica concreto para veredas, techos y muros, calcula áreas de martillos por paños triangulados (lados y diagonal) y curvas por cuerda y flecha, marca la asistencia de los trabajadores y lleva gastos, cobros, inventario de almacén y bitácora de obra. Un resumen ejecutivo muestra utilidad, avance físico y la curva S. Colores de obra: amarillo de seguridad, asfalto y naranja.">
+<meta name="claude:search" content="App móvil para subcontratistas de construcción: registra metrados por partida, cubica concreto para veredas, techos y muros, calcula áreas de martillos por alas, núcleo, junta y curva con sus cotas, marca la asistencia y la planilla quincenal de los trabajadores con su foto y DNI y lleva gastos, cobros, inventario de almacén y bitácora de obra. Un resumen ejecutivo muestra utilidad, avance físico y la curva S. Colores de obra: amarillo de seguridad, asfalto y naranja.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-512.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1f2226"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
@@ -98,6 +98,15 @@ tfoot td{font-weight:700;border-bottom:0}
 .seg .on.A{background:var(--ok);color:#fff}.seg .on.M{background:var(--yel);color:#1f2226}.seg .on.F{background:var(--bad);color:#fff}
 .he{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
 .he input{width:72px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);font-size:16px}
+.av{border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--asf);color:var(--yel);font:700 16px "Barlow Condensed";vertical-align:middle}
+.wn{display:flex;gap:10px;align-items:center}
+.qt td,.qt th{padding:6px 4px;font-size:14px}.qt td.n,.qt th.n{text-align:center}.qt th.n small{display:block;font-size:11px;font-weight:500}
+.imgs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.imgs div{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}
+.imgs .pv{aspect-ratio:1;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.imgs .pv img{width:100%;height:100%;object-fit:cover}
+.imgs button{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:40px;font-weight:700}
+.big-img{grid-column:1/-1;width:100%;border-radius:10px;border:1px solid var(--line)}
 .dot{font-weight:700}.dot.A{color:var(--ok)}.dot.M{color:var(--org)}.dot.F{color:var(--bad)}
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tabs button{border:2px solid var(--line);background:var(--card);border-radius:30px;padding:8px 16px;min-height:44px;font-weight:700}
@@ -190,6 +199,7 @@ nav a.on{color:var(--yel)}
 <div id="dlg" hidden><div class="shb"><h3 id="dlgT" style="margin-bottom:16px">¿Seguro?</h3><div class="shf"><span></span><span class="act"><button class="btn3" data-a="dlgNo">Cancelar</button><button class="btn2" data-a="dlgOk" id="dlgOk">Sí, continuar</button></span></div></div></div>
 <div id="toast" hidden></div>
 <input type="file" id="fLogo" accept="image/*" hidden>
+<input type="file" id="fImg" accept="image/*" hidden>
 <input type="file" id="fImp" accept=".json,application/json" hidden>
 <script>
 {
@@ -201,7 +211,12 @@ const today=()=>ymd(new Date());
 const pd=s=>new Date(s+'T00:00:00');
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const monday=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
-const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],DL1=['D','L','M','M','J','V','S'];
+const qKey=d=>d.slice(0,7)+(+d.slice(8,10)<=15?'-1':'-2');
+const qDays=k=>{const y=+k.slice(0,4),m=+k.slice(5,7),h=k.slice(8),last=new Date(y,m,0).getDate(),a=h==='1'?1:16,b=h==='1'?15:last,r=[];for(let i=a;i<=b;i++)r.push(k.slice(0,7)+'-'+pad(i));return r};
+const qShift=(k,n)=>{let y=+k.slice(0,4),m=+k.slice(5,7),h=+k.slice(8)+n;while(h>2){h-=2;m++;if(m>12){m=1;y++}}while(h<1){h+=2;m--;if(m<1){m=12;y--}}return y+'-'+pad(m)+'-'+h};
+const qLabel=k=>{const d=qDays(k);return (k.endsWith('-1')?'1.ª':'2.ª')+' quincena de '+pd(d[0]).toLocaleDateString('es-PE',{month:'long',year:'numeric'})+' ('+(+d[0].slice(8))+' al '+(+d[d.length-1].slice(8))+')'};
+const av=(t,sz=44)=>t&&t.foto&&/^data:image\//.test(t.foto)?`<img class="av" style="width:${sz}px;height:${sz}px" alt="" src="${esc(t.foto)}">`:`<span class="av" style="width:${sz}px;height:${sz}px">${esc(String(t?.nombre||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>`;
 const fdate=s=>s?pd(s).toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}):'';
 const sdate=s=>s?pd(s).toLocaleDateString('es-PE',{day:'numeric',month:'short'}):'';
 const money=n=>'S/ '+(+n||0).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -212,13 +227,13 @@ const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- almacenamiento ---------- */
-const COLS=['obras','partidas','metrados','trab','asis','fin','items','movs','notas','cubic','cfg'];
+const COLS=['obras','partidas','metrados','trab','asis','fin','items','movs','notas','cubic','cfg','pagos'];
 const S={};COLS.forEach(c=>S[c]={});
 const LK='obra360.data';
 const cached=LS.get(LK,null),wasLocal=LS.get('obra360.local',false);
 if(cached)COLS.forEach(c=>S[c]={...(cached[c]||{})});
 let base=null,ready=false,mode='?',pend=[];const chains={};
-let sT;const saveLocal=()=>{clearTimeout(sT);sT=setTimeout(()=>LS.set(LK,S),300)};
+let sT;const saveLocal=()=>{clearTimeout(sT);sT=setTimeout(()=>{try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('La memoria de la app en este teléfono está llena: quita algunas fotos y descarga un respaldo')}},300)};
 function remote(c,id,o){const k=c+'/'+id;chains[k]=(chains[k]||Promise.resolve()).then(()=>{const r=base.collection(c).doc(id);return o?r.set(JSON.parse(JSON.stringify(o))):r.delete()}).catch(e=>toast(e&&e.code==='quota_exceeded'?'La nube está llena: borra registros antiguos':'No se pudo guardar en la nube'))}
 function write(c,id,o){if(o){o.id=id;S[c][id]=o}else delete S[c][id];saveLocal();schedule();if(!ready){pend.push([c,id,o]);return}if(base)remote(c,id,o)}
 const put=(c,o)=>{const id=o.id||gid();write(c,id,{...o});return id};
@@ -239,7 +254,7 @@ function field(f,v){const id='f_'+f.k;let inp;
  return `<label class="fl${f.full?' full':''}"><span>${esc(f.l)}${f.req?' *':''}</span>${inp}</label>`}
 function sheet(o){SH=o;$('#shT').textContent=o.title;const d=o.data||{};
  $('#shF').innerHTML=o.fields.map(f=>field(f,d[f.k]??f.d??'')).join('')+(o.calc?'<p class="calcout" id="shC"></p>':'')+(o.extra||'');
- $('#shDel').hidden=!o.remove;$('#sh').hidden=false;document.body.classList.add('lock');upCalc()}
+ $('#shDel').hidden=!o.remove;$('#shForm [type=submit]').textContent=o.ok||'Guardar';$('#sh').hidden=false;document.body.classList.add('lock');upCalc()}
 function closeSheet(){$('#sh').hidden=true;document.body.classList.remove('lock');if(DICT&&dictOn){DICT.stop().catch(()=>{})}SH=null;if(dirty){dirty=false;schedule()}}
 const vals=()=>Object.fromEntries(new FormData($('#shForm')));
 function upCalc(){if(SH&&SH.calc)$('#shC').textContent=SH.calc(vals())}
@@ -279,6 +294,9 @@ const syncText=()=>(!C||!C.use?'Guardado en este teléfono. Descarga un respaldo
 /* ---------- cálculos ---------- */
 const jor=x=>{const j=N(x.j);return (x.e==='A'?j:x.e==='M'?j/2:0)+N(x.he)*j/8*1.25};
 const costoDia=a=>Object.values(a.m||{}).reduce((s,x)=>s+jor(x),0);
+function quin(k){const days=qDays(k),dm=days.map(d=>S.asis[OB+'_'+d]?.m||{});const ids=[...new Set(dm.flatMap(x=>Object.keys(x)))].filter(id=>S.trab[id]).sort((a,b)=>String(S.trab[a].nombre).localeCompare(S.trab[b].nombre));
+ const rows=ids.map(id=>{let d=0,he=0,pay=0;const cells=dm.map(x=>{const v=x[id];if(v){d+=v.e==='A'?1:v.e==='M'?.5:0;he+=N(v.he);pay+=jor(v)}return v});return{t:S.trab[id],cells,d,he,pay}});
+ return{k,days,rows,tot:rows.reduce((s,r)=>s+r.pay,0),dias:rows.reduce((s,r)=>s+r.d,0),he:rows.reduce((s,r)=>s+r.he,0)}}
 function K(){const ps=byO('partidas'),ms=byO('metrados'),met={};ms.forEach(m=>met[m.partida]=(met[m.partida]||0)+N(m.parcial));
  let val=0,hab=0,ej=0;ps.forEach(p=>{const q=met[p.id]||0,h=N(p.hab);val+=q*N(p.pu);hab+=h*N(p.pu);ej+=Math.min(q,h||q)*N(p.pu)});
  const mo=byO('asis').reduce((s,a)=>s+costoDia(a),0),fin=byO('fin');
@@ -311,10 +329,13 @@ const FIGS={
  trap:{n:'Trapecio',d:[['B','Base mayor'],['b','Base menor'],['h','Altura']],f:v=>(v.B+v.b)/2*v.h},
  circ:{n:'Círculo',d:[['r','Radio']],f:v=>Math.PI*v.r*v.r},
  mart:{n:'Martillo',d:[['a','a'],['b','b'],['c','c'],['D','D'],['G','G'],['F','F (cuerda)'],['hc','Altura entre G y F (opcional)'],['H','H'],['I','I'],['J','J'],['k','k'],['f','f (flecha)']],f:v=>martP(v).tot},
+ mart2:{n:'Martillo con junta al medio',d:[['a'],['b'],['c'],['D'],['G1'],['F1'],['G2'],['F2'],['m'],['H'],['I'],['J'],['k'],['f']],f:v=>mart2P(v).tot},
  cuad:{n:'Paño de 4 lados + diagonal',d:[['a','Lado 1'],['b','Lado 2'],['c','Lado 3'],['d','Lado 4'],['e','Diagonal']],f:v=>her(v.a,v.b,v.e)+her(v.c,v.d,v.e),tip:'La diagonal une la esquina donde empieza el lado 1 con la esquina donde termina el lado 2. Lados 1 y 2 forman un triángulo con ella; lados 3 y 4, el otro.'},
  tri3:{n:'Triángulo por 3 lados',d:[['a','Lado 1'],['b','Lado 2'],['c','Lado 3']],f:v=>her(v.a,v.b,v.c)},
  seg:{n:'Curva (cuerda + flecha)',d:[['c','Cuerda'],['f','Flecha']],f:v=>segA(v.c,v.f),tip:'La cuerda es la recta entre los extremos de la curva. La flecha es la distancia desde el centro de la cuerda hasta la curva.'},
  poly:{n:'Polígono por coordenadas',d:[],f:v=>shoelace(v.pts)}};
+function trapA(p,q,l1,l2){if(!(p>0&&q>0&&l1>0&&l2>0))return 0;const d=Math.abs(p-q);if(d<1e-6)return (p+q)/2*Math.min(l1,l2);const x=(d+l1+l2)*(d-l1+l2)*(d+l1-l2)*(-d+l1+l2);return x>=0?(p+q)/(4*d)*Math.sqrt(x):NaN}
+function mart2P(v){const A1=(v.a+v.D)/2*(v.b+v.c)/2,A2=(v.H+v.J)/2*(v.I+v.k)/2,P1=trapA(v.G1,v.F1,v.D,v.m),P2=trapA(v.G2,v.F2,v.m,v.H),F=v.F1+v.F2,A4=segA(F,v.f),c1=F?A4*v.F1/F:0,c2=F?A4*v.F2/F:0;return{A1,A2,P1,P2,A4,c1,c2,A4p:F&&v.f?2/3*F*v.f:0,tot:A1+A2+P1+P2+A4}}
 function martP(v){const A1=(v.a+v.D)/2*(v.b+v.c)/2,A2=(v.H+v.J)/2*(v.I+v.k)/2;let A3=0,n3='';const d=Math.abs(v.F-v.G);
  if(v.hc>0){A3=(v.F+v.G)/2*v.hc;n3='con la altura medida'}
  else if(v.F>0&&v.G>0&&v.D>0&&v.H>0){if(d>1e-6){const q=(d+v.D+v.H)*(d-v.D+v.H)*(d+v.D-v.H)*(-d+v.D+v.H);A3=q>=0?(v.F+v.G)/(4*d)*Math.sqrt(q):NaN;n3=q>=0?'por sus 4 lados':'D, G, H y F no forman un trapecio'}else{A3=(v.F+v.G)/2*Math.min(v.D,v.H);n3='F = G: se tomó la altura igual al menor de D y H'}}
@@ -402,19 +423,24 @@ metrados(){if(!S.obras[OB])return noObra();const k=K();
 
 asistencia(){if(!S.obras[OB])return noObra();const a=S.asis[OB+'_'+AD],m=a?.m||{};
  const act=L('trab').filter(t=>t.activo!=='no').sort((x,y)=>String(x.nombre).localeCompare(y.nombre));
- const w=monday(AD),days=[...Array(7)].map((_,i)=>addD(w,i)),wd=days.map(d=>S.asis[OB+'_'+d]?.m||{});
- const ids=[...new Set([...act.map(t=>t.id),...wd.flatMap(x=>Object.keys(x))])].filter(id=>S.trab[id]);
- let tot=0,tdias=0;
- const rows=ids.map(id=>{const t=S.trab[id];let d=0,he=0,pay=0;const cells=wd.map(x=>{const v=x[id];if(!v)return'<td class="n mut">·</td>';d+=v.e==='A'?1:v.e==='M'?.5:0;he+=N(v.he);pay+=jor(v);return`<td class="n"><span class="dot ${v.e}">${v.e==='A'?'●':v.e==='M'?'½':'F'}</span></td>`}).join('');tot+=pay;tdias+=d;
-  return`<tr><td><b>${esc(t.nombre)}</b><br><small class="mut">${esc(t.cat)}</small></td>${cells}<td class="n">${nf(d,1)}</td><td class="n">${nf(he,1)}</td><td class="n"><b>${money(pay)}</b></td></tr>`}).join('');
- const pres=Object.values(m).filter(x=>x.e!=='F').length;
+ const Q=quin(qKey(AD)),pres=Object.values(m).filter(x=>x.e!=='F').length,pg=S.pagos[OB+'_'+Q.k];
+ const hist=[...Array(6)].map((_,i)=>qShift(Q.k,i-5)).map(k=>({k,t:quin(k).tot,p:S.pagos[OB+'_'+k]})),hm=Math.max(1,...hist.map(h=>h.t)),dm=Math.max(1,...Q.rows.map(r=>r.d));
  return `<div class="top"><div><h1>Asistencia</h1><p class="mut">${fdate(AD)} · ${pres} presentes · costo del día ${money(a?costoDia(a):0)}</p></div><div class="act"><button class="btn3" data-a="allA">Todos asistieron</button><button class="btn2" data-a="newTrab">+ Trabajador</button></div></div>
  <div class="dnav"><button class="ib" data-a="dPrev" aria-label="Día anterior">‹</button><input type="date" id="adate" value="${AD}" aria-label="Fecha"><button class="ib" data-a="dNext" aria-label="Día siguiente">›</button><button class="lnk" data-a="dHoy">Hoy</button></div>
- <section class="card">${act.length?act.map(t=>{const v=m[t.id];return`<div class="wk"><div><b>${esc(t.nombre)}</b><br><small class="mut">${esc(t.cat)} · jornal ${money(t.jornal)}</small></div>
- <div class="seg" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${[['A','Asistió'],['M','½'],['F','Falta']].map(([e,l])=>`<button class="${e}${v&&v.e===e?' on':''}" data-a="mark" data-w="${esc(t.id)}" data-e="${e}" aria-pressed="${!!(v&&v.e===e)}">${l==='Asistió'?'Sí':l}</button>`).join('')}</div>
+ <section class="card">${act.length?act.map(t=>{const v=m[t.id];return`<div class="wk"><div class="wn">${av(t)}<div><b>${esc(t.nombre)}</b><br><small class="mut">${esc(t.cat)} · jornal ${money(t.jornal)}</small></div></div>
+ <div class="seg" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${[['A','Sí'],['M','½'],['F','Falta']].map(([e,l])=>`<button class="${e}${v&&v.e===e?' on':''}" data-a="mark" data-w="${esc(t.id)}" data-e="${e}" aria-pressed="${!!(v&&v.e===e)}">${l}</button>`).join('')}</div>
  <label class="he">Horas extra <input type="text" inputmode="decimal" data-he="${esc(t.id)}" id="he_${esc(t.id)}" value="${v&&N(v.he)?esc(v.he):''}" placeholder="0"></label></div>`}).join(''):`<div class="empty"><h2>Registra a tu cuadrilla</h2><p>Agrega a tus trabajadores con su categoría y jornal diario. Luego marcas la asistencia con un toque.</p><button class="btn" data-a="newTrab">+ Trabajador</button></div>`}</section>
- <section class="card"><div class="hd"><h2>Planilla de la semana</h2><span class="act"><span class="mut">${sdate(days[0])} al ${sdate(days[6])}</span><button class="btn3" data-a="copyPl">Copiar para WhatsApp</button></span></div>
- ${ids.length?`<div class="scroll"><table><thead><tr><th>Trabajador</th>${DIAS.map(d=>`<th class="n">${d}</th>`).join('')}<th class="n">Días</th><th class="n">HE</th><th class="n">A pagar</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total semana</td><td colspan="7"></td><td class="n">${nf(tdias,1)}</td><td></td><td class="n">${money(tot)}</td></tr></tfoot></table></div><p class="mut" style="margin-bottom:0"><small>Medio día = 50% del jornal. Hora extra = jornal ÷ 8 × 1.25.</small></p>`:'<p class="mut">Sin asistencia esta semana.</p>'}</section>`},
+ <section class="card"><div class="hd"><h2>Pago de la quincena</h2><span class="act"><button class="ib" data-a="qPrev" aria-label="Quincena anterior">‹</button><button class="ib" data-a="qNext" aria-label="Quincena siguiente">›</button></span></div>
+ <p style="margin:0 0 12px"><b>${esc(qLabel(Q.k))}</b> ${pg?`<span class="chip y">Pagada el ${sdate(pg.fecha)}</span>`:Q.tot?'<span class="chip w">Pendiente de pago</span>':''}</p>
+ <div class="sumbar">${kp('Total a pagar',money(Q.tot))}${kp('Días trabajados',nf(Q.dias,1),'entre toda la cuadrilla')}${kp('Horas extra',nf(Q.he,1))}</div>
+ ${Q.rows.length?`<h3 style="margin:4px 0 6px">Días y pago por trabajador</h3>${Q.rows.map(r=>`<div class="row"><div class="rl"><span class="wn">${av(r.t,32)}<b>${esc(r.t.nombre)}</b></span><span>${nf(r.d,1)} días · <b>${money(r.pay)}</b></span></div>${trk(r.d/dm,1)}</div>`).join('')}
+ <div class="scroll" style="margin-top:14px"><table class="qt"><thead><tr><th>Trabajador</th>${Q.days.map(d=>`<th class="n">${+d.slice(8)}<small>${DL1[pd(d).getDay()]}</small></th>`).join('')}<th class="n">Días</th><th class="n">HE</th><th class="n">Pago</th></tr></thead><tbody>
+ ${Q.rows.map(r=>`<tr><td><b>${esc(r.t.nombre)}</b></td>${r.cells.map(v=>v?`<td class="n"><span class="dot ${v.e}">${v.e==='A'?'●':v.e==='M'?'½':'F'}</span></td>`:'<td class="n mut">·</td>').join('')}<td class="n">${nf(r.d,1)}</td><td class="n">${nf(r.he,1)}</td><td class="n"><b>${money(r.pay)}</b></td></tr>`).join('')}
+ </tbody><tfoot><tr><td>Total</td><td colspan="${Q.days.length}"></td><td class="n">${nf(Q.dias,1)}</td><td class="n">${nf(Q.he,1)}</td><td class="n">${money(Q.tot)}</td></tr></tfoot></table></div>
+ <div class="act" style="margin-top:12px"><button class="btn" data-a="payQ">${pg?'Quitar marca de pagada':'Marcar quincena como pagada'}</button><button class="btn3" data-a="copyPl">Copiar planilla para WhatsApp</button></div>
+ <p class="mut" style="margin-bottom:0"><small>Medio día = 50% del jornal. Hora extra = jornal ÷ 8 × 1.25.</small></p>`:'<p class="mut">Sin asistencia en esta quincena.</p>'}</section>
+ <section class="card"><div class="hd"><h2>Pagos por quincena</h2><span class="mut">Últimas 6</span></div>
+ ${hist.map(h=>`<div class="row"><div class="rl"><b>${esc(qLabel(h.k).replace(/ \(.*/,''))}</b><span>${money(h.t)} ${h.p?'<span class="chip y">Pagada</span>':h.t?'<span class="chip w">Pendiente</span>':''}</span></div>${trk(h.t/hm,!h.p)}</div>`).join('')}</section>`},
 
 finanzas(){if(!S.obras[OB])return noObra();const k=K(),f=byO('fin').filter(x=>(x.tipo||'gasto')===FT).sort((a,b)=>b.fecha.localeCompare(a.fecha));
  const mes=today().slice(0,7),gm=byO('fin').filter(x=>x.tipo!=='cobro'&&String(x.fecha).startsWith(mes)).reduce((s,x)=>s+N(x.monto),0);
@@ -446,12 +472,12 @@ concreto(){const T=TIPOS[C_.t]||TIPOS.vereda;const cub=byO('cubic');const g={};c
 areas(){return `<div class="top"><div><h1>Áreas y martillos</h1><p class="mut">Arma el área sumando y restando figuras. Medidas en metros.</p></div><div class="act"><button class="btn" data-a="arToMet">Enviar a partida</button></div></div>
  <div class="hero"><div class="slab"><span>Área total</span><b class="xl" id="atot">0.00 m²</b><label class="fl" style="color:#1f2226"><span>Nombre o ubicación</span><input id="anom" value="${esc(AR.nom)}" placeholder="Ej. Losa nivel 2, eje A-C"></label></div>
  <section class="card" style="margin:0"><h2 style="margin-bottom:8px">Composición</h2><div id="acomp"></div></section></div>
- <div class="addf">${Object.entries(FIGS).filter(([k])=>k!=='mart').map(([k,f])=>`<button data-a="addFig" data-id="${k}">+ ${f.n}</button>`).join('')}<button data-a="clrFig">Limpiar</button></div>
- <div class="banner"><span>¿Martillo? Agrega uno y llena a, b, c, D, G, F, H, I, J, k y la flecha f tal como los mides en obra.</span><button class="btn" data-a="tplMart">+ Martillo</button></div>
+ <div class="addf">${Object.entries(FIGS).filter(([k])=>!/^mart/.test(k)).map(([k,f])=>`<button data-a="addFig" data-id="${k}">+ ${f.n}</button>`).join('')}<button data-a="clrFig">Limpiar</button></div>
+ <div class="banner"><span>¿Martillo? Agrega uno y llena a, b, c, D, G, F, H, I, J, k y la flecha f tal como los mides en obra.</span><span class="act"><button class="btn" data-a="tplMart">+ Martillo</button><button class="btn" data-a="tplMart2">+ Martillo con junta</button></span></div>
  ${AR.figs.map((f,i)=>{const F=FIGS[f.t];return`<div class="fig${f.s<0?' neg':''}" data-fig="${esc(f.id)}"><div class="fh"><h3>${i+1}. ${esc(f.nm||F.n)}</h3><span class="fa" data-fa="${esc(f.id)}">0 m²</span></div>${f.nm?`<p class="mut" style="margin:-6px 0 8px"><small>${F.n}</small></p>`:''}${F.tip?`<p class="mut" style="margin:0 0 10px"><small>${F.tip}</small></p>`:''}
- ${f.t==='mart'?martForm(f):''}<div class="fg"${f.t==='mart'?' hidden':''}>${f.t==='mart'?'':F.d.map(([k,l])=>`<label class="fl"><span>${l}</span><input type="text" inputmode="decimal" id="fv_${esc(f.id)}_${k}" data-fv="${esc(f.id)}" data-k="${k}" value="${esc(f.v[k]??'')}" placeholder="0.00"></label>`).join('')}
+ ${/^mart/.test(f.t)?martForm(f):''}<div class="fg"${/^mart/.test(f.t)?' hidden':''}>${/^mart/.test(f.t)?'':F.d.map(([k,l])=>`<label class="fl"><span>${l}</span><input type="text" inputmode="decimal" id="fv_${esc(f.id)}_${k}" data-fv="${esc(f.id)}" data-k="${k}" value="${esc(f.v[k]??'')}" placeholder="0.00"></label>`).join('')}
  ${f.t==='poly'?`<label class="fl full"><span>Coordenadas x,y (una por línea, en orden)</span><textarea rows="5" id="fv_${esc(f.id)}_pts" data-fv="${esc(f.id)}" data-k="pts" placeholder="0,0&#10;10,0&#10;10,6&#10;4,6&#10;4,9&#10;0,9">${esc(f.v.pts??'')}</textarea></label>`:''}</div>
- ${['L','cuad','tri3','seg'].includes(f.t)?`<svg class="lsvg" data-ls="${esc(f.id)}" role="img" aria-label="Esquema de la figura"></svg>`:''}
+ ${f.t!=='mart'&&f.t!=='mart2'?`<svg class="lsvg" data-ls="${esc(f.id)}" role="img" aria-label="Esquema de la figura"></svg>`:''}
  <div class="act" style="margin-top:10px"><button class="btn3" data-a="sgnFig" data-id="${esc(f.id)}">${f.s<0?'Resta (vano o recorte)':'Suma'}: cambiar</button><button class="lnk" data-a="nmFig" data-id="${esc(f.id)}">Nombre</button><button class="lnk" data-a="rmFig" data-id="${esc(f.id)}">Quitar</button></div></div>`}).join('')}`},
 
 inventario(){if(!S.obras[OB])return noObra();const it=byO('items').sort((a,b)=>String(a.nombre).localeCompare(b.nombre));
@@ -471,7 +497,7 @@ bitacora(){if(!S.obras[OB])return noObra();
 personal(){const ts=L('trab').sort((a,b)=>(a.activo==='no')-(b.activo==='no')||String(a.nombre).localeCompare(b.nombre));
  const st={};L('asis').forEach(a=>Object.entries(a.m||{}).forEach(([id,x])=>{st[id]=st[id]||[0,0];st[id][0]+=x.e==='A'?1:x.e==='M'?.5:0;st[id][1]+=jor(x)}));
  return `<div class="top"><div><h1>Trabajadores</h1><p class="mut">Tu cuadrilla en todos los proyectos</p></div><div class="act"><button class="btn" data-a="newTrab">+ Trabajador</button></div></div>
- <section class="card">${ts.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Categoría</th><th class="n">Jornal</th><th class="n">Días</th><th class="n">Pagado</th><th></th></tr></thead><tbody>${ts.map(t=>`<tr><td><b>${esc(t.nombre)}</b>${t.activo==='no'?' <span class="chip">Inactivo</span>':''}${t.dni?`<br><small class="mut">DNI ${esc(t.dni)}</small>`:''}${t.tel?`<br><small class="mut">Tel. ${esc(t.tel)}</small>`:''}</td><td>${esc(t.cat)}</td><td class="n">${money(t.jornal)}</td><td class="n">${nf(st[t.id]?.[0]||0,1)}</td><td class="n">${money(st[t.id]?.[1]||0)}</td><td><button class="ib" data-a="editTrab" data-id="${esc(t.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><h2>Sin trabajadores</h2><p>Agrega a cada persona con su jornal para calcular la planilla.</p><button class="btn" data-a="newTrab">+ Trabajador</button></div>`}</section>`},
+ <section class="card">${ts.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nombre</th><th>Categoría</th><th class="n">Jornal</th><th class="n">Días</th><th class="n">Pagado</th><th></th></tr></thead><tbody>${ts.map(t=>`<tr><td><span class="wn">${av(t,40)}<span><b>${esc(t.nombre)}</b>${t.activo==='no'?' <span class="chip">Inactivo</span>':''}${t.dni?`<br><small class="mut">DNI ${esc(t.dni)}</small>`:''}${t.tel?`<br><small class="mut">Tel. ${esc(t.tel)}</small>`:''}</span></span></td><td>${esc(t.cat)}</td><td class="n">${money(t.jornal)}</td><td class="n">${nf(st[t.id]?.[0]||0,1)}</td><td class="n">${money(st[t.id]?.[1]||0)}</td><td><span class="act"><button class="ib" data-a="editTrab" data-id="${esc(t.id)}">Editar</button>${okImg(t.dniA)||okImg(t.dniR)||okImg(t.foto)?`<button class="ib" data-a="viewDni" data-id="${esc(t.id)}">Ver DNI</button>`:''}</span></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><h2>Sin trabajadores</h2><p>Agrega a cada persona con su jornal para calcular la planilla.</p><button class="btn" data-a="newTrab">+ Trabajador</button></div>`}</section>`},
 
 proyectos(){const ob=L('obras').sort((a,b)=>String(a.nombre).localeCompare(b.nombre));
  return `<div class="top"><div><h1>Proyectos</h1><p class="mut">Cada proyecto lleva sus partidas, metrados, gastos e inventario</p></div><div class="act"><button class="btn" data-a="newObra">+ Proyecto</button></div></div>
@@ -541,8 +567,9 @@ function figV(f){const v={};FIGS[f.t].d.forEach(([k])=>v[k]=N(f.v[k]));v.pts=f.v
 const figA=f=>Math.max(0,FIGS[f.t].f(figV(f))||0);
 const arTot=()=>AR.figs.reduce((s,f)=>s+f.s*figA(f),0);
 function upAreas(){const tot=arTot();const t=$('#atot');if(!t)return;t.textContent=nf(tot,2)+' m²';
- AR.figs.forEach(f=>{const e=$(`[data-fa="${CSS.escape(f.id)}"]`);if(e){const bad=isNaN(FIGS[f.t].f(figV(f)));e.textContent=bad?'Las medidas no cierran':(f.s<0?'− ':'')+nf(figA(f),2)+' m²';e.style.color=bad?'var(--bad)':''}const mb=$(`[data-mb="${CSS.escape(f.id)}"]`);if(mb){const m=martP(figV(f)),x=q=>isNaN(q)?'No cierra':nf(q,2)+' m²';mb.innerHTML=[['big','Área total del martillo',x(m.tot)],['','A1 · ala izquierda',x(m.A1)],['','A2 · ala derecha',x(m.A2)],['','A3 · núcleo central',x(m.A3)],['','A4 · curva',x(m.A4)]].map(([c,a,b])=>`<div class="${c}"><span>${a}</span><b>${b}</b></div>`).join('')+`<p class="mut" style="grid-column:1/-1;margin:0"><small>A1 = (a+D)/2 × (b+c)/2 · A2 = (H+J)/2 × (I+k)/2 · A3 ${esc(m.n3||'por sus 4 lados')} · A4 exacto por radio (aprox. 2/3·F·f = ${nf(m.A4p,2)} m²)</small></p>`}
- const sv=$(`[data-ls="${CSS.escape(f.id)}"]`);if(sv)(f.t==='L'?drawL:drawTri)(sv,figV(f),f.t)});
+ AR.figs.forEach(f=>{const e=$(`[data-fa="${CSS.escape(f.id)}"]`);if(e){const bad=isNaN(FIGS[f.t].f(figV(f)));e.textContent=bad?'Las medidas no cierran':(f.s<0?'− ':'')+nf(figA(f),2)+' m²';e.style.color=bad?'var(--bad)':''}const mb=$(`[data-mb="${CSS.escape(f.id)}"]`);if(mb&&f.t==='mart2'){const m=mart2P(figV(f)),x=q=>isNaN(q)?'No cierra':nf(q,2)+' m²';mb.innerHTML=[['big','Área total del martillo',x(m.tot)],['','A1 · ala izquierda',x(m.A1)],['','A2 · ala derecha',x(m.A2)],['','P1 · paño central izq.',x(m.P1)],['','P2 · paño central der.',x(m.P2)],['','Curva lado izquierdo',x(m.c1)],['','Curva lado derecho',x(m.c2)]].map(([c,a,b])=>`<div class="${c}"><span>${a}</span><b>${b}</b></div>`).join('')+`<p class="mut" style="grid-column:1/-1;margin:0"><small>Por paños: izquierdo + curva izq. = ${x(m.P1+m.c1)} · derecho + curva der. = ${x(m.P2+m.c2)}. Curva exacta por radio con F1 + F2 (aprox. 2/3·F·f = ${nf(m.A4p,2)} m²).</small></p>`}
+ else if(mb){const m=martP(figV(f)),x=q=>isNaN(q)?'No cierra':nf(q,2)+' m²';mb.innerHTML=[['big','Área total del martillo',x(m.tot)],['','A1 · ala izquierda',x(m.A1)],['','A2 · ala derecha',x(m.A2)],['','A3 · núcleo central',x(m.A3)],['','A4 · curva',x(m.A4)]].map(([c,a,b])=>`<div class="${c}"><span>${a}</span><b>${b}</b></div>`).join('')+`<p class="mut" style="grid-column:1/-1;margin:0"><small>A1 = (a+D)/2 × (b+c)/2 · A2 = (H+J)/2 × (I+k)/2 · A3 ${esc(m.n3||'por sus 4 lados')} · A4 exacto por radio (aprox. 2/3·F·f = ${nf(m.A4p,2)} m²)</small></p>`}
+ const sv=$(`[data-ls="${CSS.escape(f.id)}"]`);if(sv)(f.t==='L'?drawL:['cuad','tri3','seg'].includes(f.t)?drawTri:drawShape)(sv,figV(f),f.t)});
  const sum=AR.figs.reduce((s,f)=>s+figA(f),0)||1;
  $('#acomp').innerHTML=AR.figs.length?AR.figs.map((f,i)=>`<div class="row"><div class="rl"><b>${i+1}. ${esc(f.nm||FIGS[f.t].n)}${f.s<0?' (resta)':''}</b><span>${f.s<0?'−':'+'} ${nf(figA(f),2)} m²</span></div>${trk(figA(f)/sum,f.s>0)}</div>`).join(''):'<p class="mut">Agrega una figura.</p>'}
 function drawL(svg,v){const W=340,H=180;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const A=v.A,B=v.B,a=Math.min(v.a,A),b=Math.min(v.b,B);
@@ -551,6 +578,17 @@ function drawL(svg,v){const W=340,H=180;svg.setAttribute('viewBox',`0 0 ${W} ${H
  svg.innerHTML=`<polygon points="${[p(0,0),p(w-cw,0),p(w-cw,ch),p(w,ch),p(w,h),p(0,h)].join(' ')}" fill="var(--yel)" stroke="#1f2226" stroke-width="2" stroke-linejoin="round"/>`+
  (cw&&ch?`<rect x="${ox+w-cw}" y="${oy}" width="${cw}" height="${ch}" fill="none" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="${ox+w-cw/2}" y="${oy+ch/2+4}" text-anchor="middle" style="fill:var(--mut)">${nf(a,2)} × ${nf(b,2)}</text>`:'')+
  `<text x="${ox+w/2}" y="${oy+h+18}" text-anchor="middle">A = ${nf(A,2)} m</text><text x="${ox-8}" y="${oy+h/2+4}" text-anchor="end">B = ${nf(B,2)}</text>`}
+function drawShape(svg,v,t){const W=340,H=200;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const msg=m=>svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">${m}</text>`;
+ const st='fill="var(--yel)" stroke="#1f2226" stroke-width="2" stroke-linejoin="round"',dash='stroke="#1f2226" stroke-dasharray="5 4"',T=(x,y,s,a='middle')=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}">${s}</text>`;
+ const fit=(w,h)=>{const sc=Math.min((W-100)/w,(H-56)/h);return{sc,ox:(W-w*sc)/2,oy:(H-h*sc)/2}};
+ if(t==='rect'){if(!(v.l>0&&v.a>0))return msg('Ingresa largo y ancho');const{sc,ox,oy}=fit(v.l,v.a),w=v.l*sc,h=v.a*sc;svg.innerHTML=`<rect x="${ox}" y="${oy}" width="${w}" height="${h}" ${st}/>`+T(ox+w/2,oy+h+20,'Largo '+nf(v.l,2))+T(ox-8,oy+h/2+4,'Ancho '+nf(v.a,2),'end');return}
+ if(t==='tri'){if(!(v.b>0&&v.h>0))return msg('Ingresa base y altura');const{sc,ox,oy}=fit(v.b,v.h),w=v.b*sc,h=v.h*sc,ax=ox+w*.35;svg.innerHTML=`<polygon points="${ox},${oy+h} ${ox+w},${oy+h} ${ax},${oy}" ${st}/><line x1="${ax}" y1="${oy}" x2="${ax}" y2="${oy+h}" ${dash}/>`+T(ox+w/2,oy+h+20,'Base '+nf(v.b,2))+T(ax+6,oy+h/2+4,'Altura '+nf(v.h,2),'start');return}
+ if(t==='trap'){if(!(v.B>0&&v.b>=0&&v.h>0))return msg('Ingresa bases y altura');const{sc,ox,oy}=fit(Math.max(v.B,v.b),v.h),w=v.B*sc,u=v.b*sc,h=v.h*sc,x0=ox+(Math.max(v.B,v.b)*sc-w)/2,x1=ox+(Math.max(v.B,v.b)*sc-u)/2;svg.innerHTML=`<polygon points="${x0},${oy+h} ${x0+w},${oy+h} ${x1+u},${oy} ${x1},${oy}" ${st}/><line x1="${x1+u/2}" y1="${oy}" x2="${x1+u/2}" y2="${oy+h}" ${dash}/>`+T(x0+w/2,oy+h+20,'Base mayor '+nf(v.B,2))+T(x1+u/2,oy-8,'Base menor '+nf(v.b,2))+T(x1+u/2+6,oy+h/2+4,'h '+nf(v.h,2),'start');return}
+ if(t==='circ'){if(!(v.r>0))return msg('Ingresa el radio');const R=Math.min(W,H)/2-28,cx=W/2,cy=H/2;svg.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${R}" ${st}/><line x1="${cx}" y1="${cy}" x2="${cx+R}" y2="${cy}" stroke="#1f2226" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="3" fill="#1f2226"/>`+T(cx+R/2,cy-8,'r = '+nf(v.r,2));return}
+ if(t==='poly'){const p=String(v.pts||'').split(/[;\n]+/).map(s=>s.trim().split(/[\s,]+/).map(N)).filter(a=>a.length>=2);if(p.length<3)return msg('Escribe al menos 3 puntos x,y');
+  const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),mx=Math.min(...xs),my=Math.min(...ys),{sc,ox,oy}=fit(Math.max(...xs)-mx||1,Math.max(...ys)-my||1),Hh=(Math.max(...ys)-my)*sc,Q=a=>[ox+(a[0]-mx)*sc,oy+Hh-(a[1]-my)*sc],cx=xs.reduce((s,x)=>s+x,0)/p.length,cy=ys.reduce((s,y)=>s+y,0)/p.length;
+  let g=`<polygon points="${p.map(a=>Q(a).map(n=>n.toFixed(1)).join(',')).join(' ')}" ${st}/>`;
+  p.forEach((a,i)=>{const b=p[(i+1)%p.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=[m[0]-cx,-(m[1]-cy)],n=Math.hypot(...d)||1,q=Q(m),pt=Q(a);g+=T(q[0]+d[0]/n*16,q[1]+d[1]/n*16+4,nf(L,2))+`<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="3" fill="#1f2226"/>`});svg.innerHTML=g;return}}
 function drawTri(svg,v,t){const W=340,H=200;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  const ap=(p,q,e)=>{const x=(p*p-q*q+e*e)/(2*e),y2=p*p-x*x;return y2>=0?[x,Math.sqrt(y2)]:null};let P=[],lb=[],dg=null;
  if(t==='seg'){const c=v.c,f=v.f;if(!(c>0&&f>0)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Ingresa cuerda y flecha</text>`;return}
@@ -567,20 +605,23 @@ function drawTri(svg,v,t){const W=340,H=200;svg.setAttribute('viewBox',`0 0 ${W}
  lb.forEach(([i,j,k])=>{const m=[(P[i][0]+P[j][0])/2,(P[i][1]+P[j][1])/2],d=[m[0]-cx,m[1]-cy],n=Math.hypot(...d)||1,q=Q(m);g+=`<text x="${(q[0]+d[0]/n*18).toFixed(1)}" y="${(q[1]+d[1]/n*18+4).toFixed(1)}" text-anchor="middle">${k}: ${nf(val(k),2)}</text>`});
  svg.innerHTML=g}
 function martForm(f){const inp=(k,l)=>`<label class="fl"><span>${l}</span><input type="text" inputmode="decimal" id="fv_${esc(f.id)}_${k}" data-fv="${esc(f.id)}" data-k="${k}" value="${esc(f.v[k]??'')}" placeholder="0.00"></label>`;
- const grp=(t,ks,x='')=>`<h3 style="margin:14px 0 8px;font-size:19px">${t}</h3><div class="fg">${ks.map(([k,l])=>inp(k,l)).join('')}</div>${x}`;
- return `<svg class="msvg" viewBox="0 0 340 230" role="img" aria-label="Esquema del martillo con sus letras">${martSVG()}</svg>
+ const grp=(t,ks,x='')=>`<h3 style="margin:14px 0 8px;font-size:19px">${t}</h3><div class="fg">${ks.map(([k,l])=>inp(k,l)).join('')}</div>${x}`,nt=t=>`<p class="mut" style="margin:6px 0 0"><small>${t}</small></p>`;
+ const J=f.t==='mart2';
+ return `<svg class="msvg" viewBox="0 0 340 230" role="img" aria-label="Esquema del martillo con sus letras">${martSVG(J)}</svg>
  ${grp('Ala izquierda',[['a','a'],['b','b'],['c','c'],['D','D (corte)']])}
- ${grp('Núcleo central',[['G','G (línea interior)'],['F','F (cuerda)'],['hc','Altura G–F (opcional)']],'<p class="mut" style="margin:6px 0 0"><small>Usa también D y H. Si mides la altura entre G y F, se usa directamente.</small></p>')}
+ ${J?grp('Paño central izquierdo',[['G1','G1 (arriba)'],['F1','F1 (cuerda, abajo)']],'')+grp('Junta',[['m','m (largo de la junta, de G a F)']],nt('El paño izquierdo usa D y m como lados; el derecho, m y H.'))+grp('Paño central derecho',[['G2','G2 (arriba)'],['F2','F2 (cuerda, abajo)']])
+  :grp('Núcleo central',[['G','G (línea interior)'],['F','F (cuerda)'],['hc','Altura G–F (opcional)']],nt('Usa también D y H. Si mides la altura entre G y F, se usa directamente.'))}
  ${grp('Ala derecha',[['H','H (corte)'],['I','I'],['J','J'],['k','k']])}
- ${grp('Curva bajo F',[['f','f (flecha)']],'<p class="mut" style="margin:6px 0 0"><small>Flecha: distancia desde el centro de la cuerda F hasta el borde curvo.</small></p>')}
+ ${grp('Curva bajo F',[['f','f (flecha)']],nt(J?'Flecha: desde la cuerda F1 + F2 hasta el borde curvo, medida en la junta.':'Flecha: distancia desde el centro de la cuerda F hasta el borde curvo.'))}
  <div class="res" style="margin-top:14px" data-mb="${esc(f.id)}"></div>`}
-function martSVG(){const P={1:[28,100],2:[92,34],3:[128,70],4:[84,172],5:[206,70],6:[256,172],7:[244,34],8:[312,100]};
+function martSVG(J){const P={1:[28,100],2:[92,34],3:[128,70],4:[84,172],5:[206,70],6:[256,172],7:[244,34],8:[312,100]};
  const pg=(ids,fl)=>`<polygon points="${ids.map(i=>P[i].join(',')).join(' ')}" fill="${fl}" stroke="#1f2226" stroke-width="2" stroke-linejoin="round"/>`;
- const lb=(i,j,t,dx,dy)=>`<text x="${(P[i][0]+P[j][0])/2+dx}" y="${(P[i][1]+P[j][1])/2+dy}" text-anchor="middle" style="font-weight:700">${t}</text>`;
+ const lb=(i,j,t,dx,dy)=>`<text x="${(P[i][0]+P[j][0])/2+dx}" y="${(P[i][1]+P[j][1])/2+dy}" text-anchor="middle" style="font-weight:700">${t}</text>`,tx=(x,y,t,c='')=>`<text x="${x}" y="${y}" text-anchor="middle" style="font-weight:700${c}">${t}</text>`;
  return `<path d="M84 172 Q170 222 256 172 Z" fill="var(--org)" opacity=".85" stroke="#1f2226" stroke-width="2"/>`+pg([1,2,3,4],'var(--yel)')+pg([5,7,8,6],'var(--yel)')+pg([3,5,6,4],'#ffe08a')+
- lb(1,2,'a',-10,-6)+lb(2,3,'b',8,-8)+lb(4,1,'c',-12,4)+lb(3,4,'D',12,4)+lb(3,5,'G',0,-8)+lb(4,6,'F',0,-8)+lb(5,6,'H',-12,4)+lb(6,8,'I',12,8)+lb(8,7,'J',12,-4)+lb(7,5,'k',-6,-8)+
- `<line x1="170" y1="172" x2="170" y2="197" stroke="#1f2226" stroke-dasharray="3 3"/><text x="176" y="192" style="font-weight:700">f</text>`+
- `<text x="70" y="110" text-anchor="middle" style="fill:#1f2226">A1</text><text x="166" y="128" text-anchor="middle" style="fill:#1f2226">A3</text><text x="262" y="110" text-anchor="middle" style="fill:#1f2226">A2</text><text x="170" y="214" text-anchor="middle" style="fill:#fff">A4</text>`}
+ lb(1,2,'a',-10,-6)+lb(2,3,'b',8,-8)+lb(4,1,'c',-12,4)+lb(3,4,'D',12,4)+lb(5,6,'H',-12,4)+lb(6,8,'I',12,8)+lb(8,7,'J',12,-4)+lb(7,5,'k',-6,-8)+
+ (J?`<line x1="167" y1="70" x2="170" y2="172" stroke="#14b37d" stroke-width="4"/>`+tx(148,62,'G1')+tx(188,62,'G2')+tx(127,166,'F1')+tx(213,166,'F2')+tx(180,124,'m',';fill:#0d7a55')+`<line x1="170" y1="172" x2="170" y2="197" stroke="#1f2226" stroke-dasharray="3 3"/><text x="176" y="192" style="font-weight:700">f</text>`+tx(148,140,'P1',';fill:#1f2226;font-weight:500')+tx(194,140,'P2',';fill:#1f2226;font-weight:500')
+  :lb(3,5,'G',0,-8)+lb(4,6,'F',0,-8)+`<line x1="170" y1="172" x2="170" y2="197" stroke="#1f2226" stroke-dasharray="3 3"/><text x="176" y="192" style="font-weight:700">f</text>`+tx(166,128,'A3',';fill:#1f2226;font-weight:500'))+
+ tx(70,110,'A1',';fill:#1f2226;font-weight:500')+tx(262,110,'A2',';fill:#1f2226;font-weight:500')+tx(170,214,'A4',';fill:#fff;font-weight:500')}
 const saveAR=()=>LS.set('obra360.areas',AR),saveC=()=>LS.set('obra360.calc',C_);
 
 /* ---------- eventos de entrada en vistas ---------- */
@@ -600,9 +641,13 @@ $('#view').addEventListener('change',e=>{const t=e.target;
 
 /* ---------- formularios ---------- */
 const partOpts=()=>byO('partidas').sort((a,b)=>String(a.cod).localeCompare(String(b.cod),'es',{numeric:true})).map(p=>[p.id,(p.cod?p.cod+' · ':'')+p.desc+' ('+p.und+')']);
+const IMGK={foto:['Foto',300,.75],dniA:['DNI (frente)',900,.6],dniR:['DNI (reverso)',900,.6]};
+const okImg=u=>u&&/^data:image\//.test(u);
+function imgsHTML(IM){return `<div class="imgs">${Object.entries(IMGK).map(([k,[l]])=>`<div><span>${l}</span><span class="pv" id="pv_${k}">${okImg(IM[k])?`<img alt="" src="${esc(IM[k])}">`:'<small>Sin imagen</small>'}</span><button type="button" data-a="pickImg" data-k="${k}">${okImg(IM[k])?'Cambiar':'Subir'}</button>${okImg(IM[k])?`<button type="button" data-a="rmImg" data-k="${k}">Quitar</button>`:''}</div>`).join('')}</div>`}
+let imgKey='';
 function obraSheet(o){sheet({title:o?'Editar proyecto':'Nuevo proyecto',data:o,fields:[{k:'nombre',l:'Nombre del proyecto',req:1,full:1,ph:'Ej. Condominio Las Lomas – Torre B'},{k:'cliente',l:'Contratista general',full:1},{k:'ubic',l:'Ubicación',full:1},{k:'inicio',l:'Inicio',t:'date',d:today()},{k:'fin',l:'Fin previsto',t:'date'},{k:'contrato',l:'Monto de tu subcontrato (S/)',t:'num',full:1}],
  save:v=>{const id=put('obras',{...(o||{}),...v});OB=id;LS.set('obra360.obra',OB);render(true)},
- remove:o&&(()=>ask('¿Eliminar el proyecto “'+o.nombre+'” y todos sus registros?',()=>{['partidas','metrados','asis','fin','items','notas','cubic'].forEach(c=>L(c).filter(x=>x.obra===o.id).forEach(x=>del(c,x.id)));const its=new Set(L('items').filter(i=>i.obra===o.id).map(i=>i.id));L('movs').filter(m=>its.has(m.item)).forEach(m=>del('movs',m.id));del('obras',o.id);OB='';closeSheet()},'Eliminar proyecto'))})}
+ remove:o&&(()=>ask('¿Eliminar el proyecto “'+o.nombre+'” y todos sus registros?',()=>{['partidas','metrados','asis','fin','items','notas','cubic','pagos'].forEach(c=>L(c).filter(x=>x.obra===o.id).forEach(x=>del(c,x.id)));const its=new Set(L('items').filter(i=>i.obra===o.id).map(i=>i.id));L('movs').filter(m=>its.has(m.item)).forEach(m=>del('movs',m.id));del('obras',o.id);OB='';closeSheet()},'Eliminar proyecto'))})}
 function partidaSheet(p){sheet({title:p?'Editar partida':'Nueva partida',data:p,fields:[{k:'cod',l:'Código',ph:'02.01'},{k:'und',l:'Unidad',t:'sel',o:UNI,d:'m2'},{k:'desc',l:'Descripción',req:1,full:1,ph:'Tarrajeo de muros interiores'},{k:'pu',l:'Precio unitario (S/)',t:'num',req:1},{k:'hab',l:'Metrado habilitado',t:'num'},{k:'obs',l:'Observación',full:1}],
  calc:v=>'Monto habilitado: '+money(N(v.pu)*N(v.hab)),
  save:v=>{put('partidas',{...(p||{}),...v,obra:OB})},
@@ -613,8 +658,8 @@ function metSheet(m,pid){const po=partOpts();if(!po.length){toast('Primero crea 
  calc:v=>'Parcial: '+nf(parcialDe(v),3)+' '+und(v),
  save:v=>{put('metrados',{...(m||{}),...v,obra:OB,parcial:+parcialDe(v).toFixed(4)});openP=v.partida;LS.set('obra360.openP',openP);toast('Metrado guardado')},
  remove:m&&(()=>{del('metrados',m.id);closeSheet()})})}
-function trabSheet(t){sheet({title:t?'Editar trabajador':'Nuevo trabajador',data:t||{activo:'si',cat:'Peón'},fields:[{k:'nombre',l:'Nombre completo',req:1,full:1},{k:'dni',l:'DNI'},{k:'tel',l:'Celular',t:'tel'},{k:'cat',l:'Categoría',t:'sel',o:CATT.map(c=>[c,c])},{k:'jornal',l:'Jornal diario (S/)',t:'num',req:1},{k:'activo',l:'Estado',t:'sel',o:[['si','Activo'],['no','Inactivo']]},{k:'obs',l:'Observación',full:1}],
- save:v=>{put('trab',{...(t||{}),...v})},remove:t&&(()=>ask('¿Eliminar a '+t.nombre+'? Su asistencia pasada se conserva en el costo.',()=>{del('trab',t.id);closeSheet()},'Eliminar'))})}
+function trabSheet(t){const IM={foto:t?.foto||'',dniA:t?.dniA||'',dniR:t?.dniR||''};sheet({img:IM,title:t?'Editar trabajador':'Nuevo trabajador',data:t||{activo:'si',cat:'Peón'},extra:imgsHTML(IM),fields:[{k:'nombre',l:'Nombre completo',req:1,full:1},{k:'dni',l:'DNI'},{k:'tel',l:'Celular',t:'tel'},{k:'cat',l:'Categoría',t:'sel',o:CATT.map(c=>[c,c])},{k:'jornal',l:'Jornal diario (S/)',t:'num',req:1},{k:'activo',l:'Estado',t:'sel',o:[['si','Activo'],['no','Inactivo']]},{k:'obs',l:'Observación',full:1}],
+ save:v=>{put('trab',{...(t||{}),...v,...IM})},remove:t&&(()=>ask('¿Eliminar a '+t.nombre+'? Su asistencia pasada se conserva en el costo.',()=>{del('trab',t.id);closeSheet()},'Eliminar'))})}
 function finSheet(f,tipo){tipo=f?.tipo||tipo||FT;const co=tipo==='cobro';
  sheet({title:(f?'Editar ':'Nuevo ')+(co?'cobro':'gasto'),data:f||{fecha:today(),cat:'Materiales'},fields:co?[{k:'fecha',l:'Fecha',t:'date'},{k:'monto',l:'Monto recibido (S/)',t:'num',req:1},{k:'desc',l:'Concepto',full:1,ph:'Valorización N° 3, adelanto…',req:1},{k:'doc',l:'Comprobante / operación',full:1}]:[{k:'fecha',l:'Fecha',t:'date'},{k:'monto',l:'Monto (S/)',t:'num',req:1},{k:'cat',l:'Categoría',t:'sel',o:CATG.map(c=>[c,c]),full:1},{k:'desc',l:'Detalle',full:1,req:1,ph:'20 bolsas de cemento'},{k:'doc',l:'Boleta / factura',full:1}],
  save:v=>{put('fin',{...(f||{}),...v,tipo,obra:OB})},remove:f&&(()=>{del('fin',f.id);closeSheet()})})}
@@ -647,6 +692,9 @@ function csv(){const o=S.obras[OB];if(!o){toast('No hay proyecto activo');return
 $('#fLogo').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
  img.onload=()=>{const m=256,s=Math.min(1,m/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
  let d=cv.toDataURL('image/png');if(d.length>150000)d=cv.toDataURL('image/jpeg',.85);put('cfg',{...cfg(),id:'main',logo:d});toast('Logo actualizado')};img.onerror=()=>toast('No se pudo leer la imagen');img.src=u});
+$('#fImg').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||!SH||!SH.img)return;const [,mx,q]=IMGK[imgKey];const img=new Image(),u=URL.createObjectURL(f);
+ img.onload=()=>{const s=Math.min(1,mx/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);SH.img[imgKey]=cv.toDataURL('image/jpeg',q);refreshImgs()};img.onerror=()=>toast('No se pudo leer la imagen');img.src=u});
+function refreshImgs(){const box=$('#shF .imgs');if(box&&SH&&SH.img)box.outerHTML=imgsHTML(SH.img)}
 $('#fImp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{let j;try{j=JSON.parse(t)}catch(x){toast('Archivo no válido');return}const d=j&&j.data;if(!d||typeof d!=='object'){toast('No es un respaldo de esta app');return}
  const n=COLS.reduce((s,c)=>s+Object.keys(d[c]||{}).length,0);ask('¿Importar '+n+' registros? Los que tengan el mismo código se reemplazan.',()=>{COLS.forEach(c=>Object.entries(d[c]||{}).forEach(([id,o])=>{if(o&&typeof o==='object'&&/^[\w.~:@+-]{1,120}$/.test(id))write(c,id,{...o})}));toast('Respaldo importado')},'Importar')})});
 
@@ -671,17 +719,20 @@ const ACT={
  newObra:()=>obraSheet(),editObra:e=>obraSheet(S.obras[e.dataset.id]),setObra:e=>{OB=e.dataset.id;LS.set('obra360.obra',OB);render(true)},
  newPartida:()=>partidaSheet(),editPartida:e=>partidaSheet(S.partidas[e.dataset.id]),togP:e=>{openP=openP===e.dataset.id?'':e.dataset.id;LS.set('obra360.openP',openP);render(true)},
  newMet:e=>metSheet(null,e.dataset.id),editMet:e=>metSheet(S.metrados[e.dataset.id]),csv,
- newTrab:()=>trabSheet(),editTrab:e=>trabSheet(S.trab[e.dataset.id]),
+ newTrab:()=>trabSheet(),pickImg:e=>{imgKey=e.dataset.k;$('#fImg').click()},rmImg:e=>{if(SH&&SH.img){SH.img[e.dataset.k]='';refreshImgs()}},
+ viewDni:e=>{const t=S.trab[e.dataset.id];if(!t)return;sheet({title:t.nombre,ok:'Cerrar',fields:[],extra:`<p class="mut" style="grid-column:1/-1;margin:0">${t.dni?'DNI '+esc(t.dni):''}${t.tel?' · Cel. '+esc(t.tel):''}</p>`+['foto','dniA','dniR'].filter(k=>okImg(t[k])).map(k=>`<img class="big-img" alt="${IMGK[k][0]}" src="${esc(t[k])}">`).join('')||'<p class="mut">Sin imágenes.</p>',save:()=>{}})},editTrab:e=>trabSheet(S.trab[e.dataset.id]),
  mark:e=>setMark(e.dataset.w,{e:e.dataset.e}),allA:()=>{const id=OB+'_'+AD,a=S.asis[id]?JSON.parse(JSON.stringify(S.asis[id])):{obra:OB,fecha:AD,m:{}};L('trab').filter(t=>t.activo!=='no').forEach(t=>{if(!a.m[t.id])a.m[t.id]={e:'A',he:'',j:N(t.jornal)}});put('asis',{...a,id})},
  dPrev:()=>{AD=addD(AD,-1);render(true)},dNext:()=>{AD=addD(AD,1);render(true)},dHoy:()=>{AD=today();render(true)},goHoy:()=>{AD=today()},
- copyPl:()=>{const w=monday(AD),days=[...Array(7)].map((_,i)=>addD(w,i));const o=S.obras[OB];let tot=0;const lines=L('trab').map(t=>{let d=0,p=0;days.forEach(x=>{const v=S.asis[OB+'_'+x]?.m?.[t.id];if(v){d+=v.e==='A'?1:v.e==='M'?.5:0;p+=jor(v)}});tot+=p;return d||p?`${t.nombre}: ${nf(d,1)} días, ${money(p)}`:''}).filter(Boolean);
-  const txt=`Planilla ${o?.nombre||''}\nSemana ${sdate(days[0])} al ${sdate(days[6])}\n\n${lines.join('\n')}\n\nTotal: ${money(tot)}`;navigator.clipboard.writeText(txt).then(()=>toast('Planilla copiada'),()=>saveFile('planilla.txt',txt))},
+ copyPl:()=>{const Q=quin(qKey(AD)),o=S.obras[OB];const txt=`Planilla ${o?.nombre||''}\n${qLabel(Q.k)}\n\n${Q.rows.map(r=>`${r.t.nombre}: ${nf(r.d,1)} días${r.he?', '+nf(r.he,1)+' h extra':''} → ${money(r.pay)}`).join('\n')}\n\nTotal: ${money(Q.tot)}`;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Planilla copiada'),()=>saveFile('planilla.txt',txt))},
+ qPrev:()=>{AD=qDays(qShift(qKey(AD),-1))[0];render(true)},qNext:()=>{AD=qDays(qShift(qKey(AD),1))[0];render(true)},
+ payQ:()=>{const k=qKey(AD),id=OB+'_'+k;if(S.pagos[id]){del('pagos',id);return}put('pagos',{id,obra:OB,q:k,fecha:today(),monto:+quin(k).tot.toFixed(2)});toast('Quincena marcada como pagada')},
  ft:e=>{FT=e.dataset.id;render(true)},newFin:()=>finSheet(null,FT),editFin:e=>finSheet(S.fin[e.dataset.id]),
  newItem:()=>itemSheet(),editItem:e=>itemSheet(S.items[e.dataset.id]),mov:e=>movSheet(e.dataset.id,e.dataset.t),togI:e=>{openI=openI===e.dataset.id?'':e.dataset.id;render(true)},delMov:e=>del('movs',e.dataset.id),
  saveCub:()=>{if(!S.obras[OB]){toast('Primero crea un proyecto');return}const R=concR();if(!R.neto){toast('Ingresa las medidas');return}const T=TIPOS[C_.t];
   sheet({title:'Guardar cubicación',data:{fecha:today(),ubic:''},fields:[{k:'ubic',l:'Ubicación',full:1,ph:'Vereda frontal, losa nivel 2…'},{k:'fecha',l:'Fecha',t:'date'}],calc:()=>T.n+': '+nf(R.tot,3)+' m³',save:v=>{put('cubic',{...v,obra:OB,t:C_.t,tn:T.n,g:T.g,vol:+R.tot.toFixed(4),neto:+R.neto.toFixed(4),cem:+R.cem.toFixed(2),fc:C_.fc});toast('Cubicación guardada')}})},
  cubToMet:()=>{if(!S.obras[OB]){toast('Primero crea un proyecto');return}const R=concR();if(!R.neto){toast('Ingresa las medidas');return}toMet(R.neto,'',TIPOS[C_.t].n+' · cubicación','m3')},
  delCub:e=>del('cubic',e.dataset.id),
+ tplMart2:()=>{AR.figs.push({id:gid(),t:'mart2',s:1,v:{}});saveAR();render(true);toast('Martillo con junta agregado')},
  tplMart:()=>{AR.figs.push({id:gid(),t:'mart',s:1,v:{}});saveAR();render(true);toast('Plantilla agregada')},
  nmFig:e=>{const f=AR.figs.find(x=>x.id===e.dataset.id);if(!f)return;sheet({title:'Nombre de la figura',data:{nm:f.nm||''},fields:[{k:'nm',l:'Nombre',full:1,ph:'Paño izquierdo'}],save:v=>{f.nm=v.nm.trim();saveAR();setTimeout(()=>render(true),0)}})},
  addFig:e=>{AR.figs.push({id:gid(),t:e.dataset.id,s:1,v:{}});saveAR();render(true)},rmFig:e=>{AR.figs=AR.figs.filter(f=>f.id!==e.dataset.id);saveAR();render(true)},
@@ -689,7 +740,7 @@ const ACT={
  arToMet:()=>{if(!S.obras[OB]){toast('Primero crea un proyecto');return}const t=arTot();if(!t){toast('El área es cero');return}toMet(t,AR.nom,'Áreas: '+AR.figs.map(f=>FIGS[f.t].n).join(' + '),'m2')},
  logo:()=>$('#fLogo').click(),rmLogo:()=>{const c={...cfg(),id:'main'};delete c.logo;put('cfg',c)},editEmp:empSheet,
  backup:()=>saveFile('respaldo-proyectos-'+today()+'.json',JSON.stringify({app:'control-obra',v:1,fecha:today(),data:S})),imp:()=>$('#fImp').click(),
- sample,delSample:()=>ask('¿Quitar el proyecto de ejemplo y sus datos?',()=>{const o=OB;['partidas','metrados','asis','fin','notas','cubic'].forEach(c=>L(c).filter(x=>x.obra===o).forEach(x=>del(c,x.id)));const its=new Set(L('items').filter(i=>i.obra===o).map(i=>i.id));L('movs').filter(m=>its.has(m.item)).forEach(m=>del('movs',m.id));its.forEach(i=>del('items',i));L('trab').filter(t=>t.ej).forEach(t=>del('trab',t.id));del('obras',o);OB='';render(true)},'Quitar'),
+ sample,delSample:()=>ask('¿Quitar el proyecto de ejemplo y sus datos?',()=>{const o=OB;['partidas','metrados','asis','fin','notas','cubic','pagos'].forEach(c=>L(c).filter(x=>x.obra===o).forEach(x=>del(c,x.id)));const its=new Set(L('items').filter(i=>i.obra===o).map(i=>i.id));L('movs').filter(m=>its.has(m.item)).forEach(m=>del('movs',m.id));its.forEach(i=>del('items',i));L('trab').filter(t=>t.ej).forEach(t=>del('trab',t.id));del('obras',o);OB='';render(true)},'Quitar'),
  wipe:()=>ask('¿Borrar TODOS los datos? Descarga un respaldo antes.',()=>{COLS.forEach(c=>L(c).forEach(x=>del(c,x.id)));OB='';render(true)},'Borrar todo'),
  migrate:()=>{migrate=false;COLS.forEach(c=>Object.entries(cached[c]||{}).forEach(([id,o])=>write(c,id,{...o})));toast('Datos subidos a tu cuenta')}
 };
