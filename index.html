@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Control de proyectos</title>
-<meta name="claude:search" content="App móvil para subcontratistas de construcción: registra metrados por partida, cubica concreto para veredas, techos y muros, calcula áreas de martillos por alas, núcleo, junta y curva con sus cotas, marca la asistencia y la planilla quincenal de los trabajadores con su foto y DNI y lleva gastos, cobros, inventario de almacén y bitácora de obra. Un resumen ejecutivo muestra utilidad, avance físico y la curva S. Colores de obra: amarillo de seguridad, asfalto y naranja.">
+<meta name="claude:search" content="App móvil para subcontratistas de construcción: registra metrados por partida, cubica concreto para veredas, techos y muros, calcula áreas de martillos por alas, núcleo, junta y curva con sus cotas, marca la asistencia y la planilla quincenal de los trabajadores con su foto y DNI y lleva gastos, cobros, inventario de almacén por categorías con foto de cada ítem y bitácora de obra. Un resumen ejecutivo muestra utilidad, avance físico y la curva S. Colores de obra: amarillo de seguridad, asfalto y naranja.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-512.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1f2226"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
@@ -145,7 +145,8 @@ tfoot td{font-weight:700;border-bottom:0}
 .nh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .search{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:16px;margin-bottom:10px}
 .stk{font:700 34px/1 "Barlow Condensed"}
-.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ith{width:58px;height:58px;border-radius:10px;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;font:700 22px "Barlow Condensed";color:var(--mut);padding:0}
+.it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .it:last-child{border-bottom:0}
 .banner{background:var(--asf);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--asf);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);z-index:20;border-top:4px solid var(--yel)}
@@ -212,10 +213,15 @@ const pd=s=>new Date(s+'T00:00:00');
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const monday=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],DL1=['D','L','M','M','J','V','S'];
-const qKey=d=>d.slice(0,7)+(+d.slice(8,10)<=15?'-1':'-2');
-const qDays=k=>{const y=+k.slice(0,4),m=+k.slice(5,7),h=k.slice(8),last=new Date(y,m,0).getDate(),a=h==='1'?1:16,b=h==='1'?15:last,r=[];for(let i=a;i<=b;i++)r.push(k.slice(0,7)+'-'+pad(i));return r};
-const qShift=(k,n)=>{let y=+k.slice(0,4),m=+k.slice(5,7),h=+k.slice(8)+n;while(h>2){h-=2;m++;if(m>12){m=1;y++}}while(h<1){h+=2;m--;if(m<1){m=12;y--}}return y+'-'+pad(m)+'-'+h};
-const qLabel=k=>{const d=qDays(k);return (k.endsWith('-1')?'1.ª':'2.ª')+' quincena de '+pd(d[0]).toLocaleDateString('es-PE',{month:'long',year:'numeric'})+' ('+(+d[0].slice(8))+' al '+(+d[d.length-1].slice(8))+')'};
+const qDia=()=>Math.min(15,Math.max(1,parseInt(S.obras[OB]?.qd)||1));
+const qStarts=(y,m)=>{const d=qDia(),last=new Date(y,m,0).getDate();return[y+'-'+pad(m)+'-'+pad(d),y+'-'+pad(m)+'-'+pad(Math.min(d+15,last))]};
+const qAround=s=>{const y=+s.slice(0,4),m=+s.slice(5,7),pm=m===1?[y-1,12]:[y,m-1],nm=m===12?[y+1,1]:[y,m+1];return[...qStarts(...pm),...qStarts(y,m),...qStarts(...nm)]};
+const qKey=d=>qAround(d).filter(x=>x<=d).pop();
+const qNextStart=k=>qAround(k).find(x=>x>k);
+const qDays=k=>{const e=qNextStart(k),r=[];let d=k;while(d<e&&r.length<20){r.push(d);d=addD(d,1)}return r};
+const qShift=(k,n)=>{let x=k;for(let i=0;i<Math.abs(n);i++)x=n>0?qNextStart(x):qKey(addD(x,-1));return x};
+const qLabel=(k,short)=>{const d=qDays(k),a=pd(d[0]),b=pd(d[d.length-1]),f=x=>x.toLocaleDateString('es-PE',{day:'numeric',month:'short'});return 'Del '+f(a)+' al '+f(b)+(short?'':' de '+b.getFullYear())};
+const pagoDe=k=>S.pagos[OB+'_'+k]||(k.endsWith('-01')?S.pagos[OB+'_'+k.slice(0,7)+'-1']:k.endsWith('-16')?S.pagos[OB+'_'+k.slice(0,7)+'-2']:null);
 const av=(t,sz=44)=>t&&t.foto&&/^data:image\//.test(t.foto)?`<img class="av" style="width:${sz}px;height:${sz}px" alt="" src="${esc(t.foto)}">`:`<span class="av" style="width:${sz}px;height:${sz}px">${esc(String(t?.nombre||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>`;
 const fdate=s=>s?pd(s).toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}):'';
 const sdate=s=>s?pd(s).toLocaleDateString('es-PE',{day:'numeric',month:'short'}):'';
@@ -310,7 +316,7 @@ const UNI=['m3','m2','ml','und','kg','glb','pto','día'].map(u=>[u,u]);
 const CATG=['Materiales','Herramientas y equipos','Alquiler de equipos','Transporte y fletes','Combustible','Alimentación','EPP y seguridad','Pagos a destajo','Otros'];
 const CATT=['Operario','Oficial','Peón','Maestro de obra','Capataz','Otro'];
 const TNOTA=['Avance','Incidencia','Pedido de material','Indicación del contratista','Seguridad','Clima','Otro'];
-const CATI=['Material','Herramienta','Equipo','EPP'];
+const CATI=['Material','Herramienta','Equipo','EPP','Consumible','Otro'];
 const DOSIF={'140':[7.01,.51,.64,184],'175':[8.43,.54,.55,185],'210':[9.73,.52,.53,186],'245':[11.5,.50,.51,187],'280':[13.34,.45,.51,189]};
 const ALIG={'0.17':.08,'0.20':.0875,'0.25':.1013,'0.30':.1125};
 const TIPOS={
@@ -349,7 +355,7 @@ function shoelace(t){const p=String(t||'').split(/[;\n]+/).map(s=>s.trim().split
 /* ---------- estado de calculadoras ---------- */
 let C_=LS.get('obra360.calc',{t:'vereda',v:{},n:'1',fc:'175',desp:'5',h:'0.20'});
 let AR=LS.get('obra360.areas',{nom:'',figs:[{id:gid(),t:'mart',s:1,v:{}}]});
-let AD=today(),FT='gasto',openP=LS.get('obra360.openP',''),openI='',NQ='',NT='';
+let AD=today(),FT='gasto',openP=LS.get('obra360.openP',''),openI='',IC='',NQ='',NT='';
 
 /* ---------- render ---------- */
 let rq=0,dirty=false;const ro=new ResizeObserver(()=>{drawCurva();drawIso();});
@@ -425,14 +431,14 @@ metrados(){if(!S.obras[OB])return noObra();const k=K();
 
 asistencia(){if(!S.obras[OB])return noObra();const a=S.asis[OB+'_'+AD],m=a?.m||{};
  const act=L('trab').filter(t=>t.activo!=='no').sort((x,y)=>String(x.nombre).localeCompare(y.nombre));
- const Q=quin(qKey(AD)),pres=Object.values(m).filter(x=>x.e!=='F').length,pg=S.pagos[OB+'_'+Q.k];
- const hist=[...Array(6)].map((_,i)=>qShift(Q.k,i-5)).map(k=>({k,t:quin(k).tot,p:S.pagos[OB+'_'+k]})),hm=Math.max(1,...hist.map(h=>h.t)),dm=Math.max(1,...Q.rows.map(r=>r.d));
+ const Q=quin(qKey(AD)),pres=Object.values(m).filter(x=>x.e!=='F').length,pg=pagoDe(Q.k);
+ const hist=[...Array(6)].map((_,i)=>qShift(Q.k,i-5)).map(k=>({k,t:quin(k).tot,p:pagoDe(k)})),hm=Math.max(1,...hist.map(h=>h.t)),dm=Math.max(1,...Q.rows.map(r=>r.d));
  return `<div class="top"><div><h1>Asistencia</h1><p class="mut">${fdate(AD)} · ${pres} presentes · costo del día ${money(a?costoDia(a):0)}</p></div><div class="act"><button class="btn3" data-a="allA">Todos asistieron</button><button class="btn2" data-a="newTrab">+ Trabajador</button></div></div>
  <div class="dnav"><button class="ib" data-a="dPrev" aria-label="Día anterior">‹</button><input type="date" id="adate" value="${AD}" aria-label="Fecha"><button class="ib" data-a="dNext" aria-label="Día siguiente">›</button><button class="lnk" data-a="dHoy">Hoy</button></div>
  <section class="card">${act.length?act.map(t=>{const v=m[t.id];return`<div class="wk"><div class="wn">${av(t)}<div><b>${esc(t.nombre)}</b><br><small class="mut">${esc(t.cat)} · jornal ${money(t.jornal)}</small></div></div>
  <div class="seg" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${[['A','Sí'],['M','½'],['F','Falta']].map(([e,l])=>`<button class="${e}${v&&v.e===e?' on':''}" data-a="mark" data-w="${esc(t.id)}" data-e="${e}" aria-pressed="${!!(v&&v.e===e)}">${l}</button>`).join('')}</div>
  <label class="he">Horas extra <input type="text" inputmode="decimal" data-he="${esc(t.id)}" id="he_${esc(t.id)}" value="${v&&N(v.he)?esc(v.he):''}" placeholder="0"></label></div>`}).join(''):`<div class="empty"><h2>Registra a tu cuadrilla</h2><p>Agrega a tus trabajadores con su categoría y jornal diario. Luego marcas la asistencia con un toque.</p><button class="btn" data-a="newTrab">+ Trabajador</button></div>`}</section>
- <section class="card"><div class="hd"><h2>Pago de la quincena</h2><span class="act"><button class="ib" data-a="qPrev" aria-label="Quincena anterior">‹</button><button class="ib" data-a="qNext" aria-label="Quincena siguiente">›</button></span></div>
+ <section class="card"><div class="hd"><h2>Pago de la quincena</h2><span class="act"><label class="he">La quincena empieza el día <select id="qdia" style="min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);font-size:16px">${[...Array(15)].map((_,i)=>`<option${i+1===qDia()?' selected':''}>${i+1}</option>`).join('')}</select></label><button class="ib" data-a="qPrev" aria-label="Quincena anterior">‹</button><button class="ib" data-a="qNext" aria-label="Quincena siguiente">›</button></span></div>
  <p style="margin:0 0 12px"><b>${esc(qLabel(Q.k))}</b> ${pg?`<span class="chip y">Pagada el ${sdate(pg.fecha)}</span>`:Q.tot?'<span class="chip w">Pendiente de pago</span>':''}</p>
  <div class="sumbar">${kp('Total a pagar',money(Q.tot))}${kp('Días trabajados',nf(Q.dias,1),'entre toda la cuadrilla')}${kp('Horas extra',nf(Q.he,1))}</div>
  ${Q.rows.length?`<h3 style="margin:4px 0 6px">Días y pago por trabajador</h3>${Q.rows.map(r=>`<div class="row"><div class="rl"><span class="wn">${av(r.t,32)}<b>${esc(r.t.nombre)}</b></span><span>${nf(r.d,1)} días · <b>${money(r.pay)}</b></span></div>${trk(r.d/dm,1)}</div>`).join('')}
@@ -440,9 +446,9 @@ asistencia(){if(!S.obras[OB])return noObra();const a=S.asis[OB+'_'+AD],m=a?.m||{
  ${Q.rows.map(r=>`<tr><td><b>${esc(r.t.nombre)}</b></td>${r.cells.map(v=>v?`<td class="n"><span class="dot ${v.e}">${v.e==='A'?'●':v.e==='M'?'½':'F'}</span></td>`:'<td class="n mut">·</td>').join('')}<td class="n">${nf(r.d,1)}</td><td class="n">${nf(r.he,1)}</td><td class="n"><b>${money(r.pay)}</b></td></tr>`).join('')}
  </tbody><tfoot><tr><td>Total</td><td colspan="${Q.days.length}"></td><td class="n">${nf(Q.dias,1)}</td><td class="n">${nf(Q.he,1)}</td><td class="n">${money(Q.tot)}</td></tr></tfoot></table></div>
  <div class="act" style="margin-top:12px"><button class="btn" data-a="payQ">${pg?'Quitar marca de pagada':'Marcar quincena como pagada'}</button><button class="btn3" data-a="copyPl">Copiar planilla para WhatsApp</button></div>
- <p class="mut" style="margin-bottom:0"><small>Medio día = 50% del jornal. Hora extra = jornal ÷ 8 × 1.25.</small></p>`:'<p class="mut">Sin asistencia en esta quincena.</p>'}</section>
+ <p class="mut" style="margin-bottom:0"><small>Quincenas de este proyecto: del ${qDia()} al ${qDia()+14} y del ${qDia()+15} al ${qDia()===1?'fin de mes':(qDia()-1)+' del mes siguiente'}. Medio día = 50% del jornal. Hora extra = jornal ÷ 8 × 1.25.</small></p>`:'<p class="mut">Sin asistencia en esta quincena.</p>'}</section>
  <section class="card"><div class="hd"><h2>Pagos por quincena</h2><span class="mut">Últimas 6</span></div>
- ${hist.map(h=>`<div class="row"><div class="rl"><b>${esc(qLabel(h.k).replace(/ \(.*/,''))}</b><span>${money(h.t)} ${h.p?'<span class="chip y">Pagada</span>':h.t?'<span class="chip w">Pendiente</span>':''}</span></div>${trk(h.t/hm,!h.p)}</div>`).join('')}</section>`},
+ ${hist.map(h=>`<div class="row"><div class="rl"><b>${esc(qLabel(h.k,1))}</b><span>${money(h.t)} ${h.p?'<span class="chip y">Pagada</span>':h.t?'<span class="chip w">Pendiente</span>':''}</span></div>${trk(h.t/hm,!h.p)}</div>`).join('')}</section>`},
 
 finanzas(){if(!S.obras[OB])return noObra();const k=K(),f=byO('fin').filter(x=>(x.tipo||'gasto')===FT).sort((a,b)=>b.fecha.localeCompare(a.fecha));
  const mes=today().slice(0,7),gm=byO('fin').filter(x=>x.tipo!=='cobro'&&String(x.fecha).startsWith(mes)).reduce((s,x)=>s+N(x.monto),0);
@@ -482,14 +488,19 @@ areas(){return `<div class="top"><div><h1>Áreas y martillos</h1><p class="mut">
  ${f.t!=='mart'&&f.t!=='mart2'?`<svg class="lsvg" data-ls="${esc(f.id)}" role="img" aria-label="Esquema de la figura"></svg>`:''}
  <div class="act" style="margin-top:10px"><button class="btn3" data-a="sgnFig" data-id="${esc(f.id)}">${f.s<0?'Resta (vano o recorte)':'Suma'}: cambiar</button><button class="lnk" data-a="nmFig" data-id="${esc(f.id)}">Nombre</button><button class="lnk" data-a="rmFig" data-id="${esc(f.id)}">Quitar</button></div></div>`}).join('')}`},
 
-inventario(){if(!S.obras[OB])return noObra();const it=byO('items').sort((a,b)=>String(a.nombre).localeCompare(b.nombre));
- return `<div class="top"><div><h1>Inventario</h1><p class="mut">Almacén de este proyecto: lo que entra, lo que sale y lo que queda</p></div><div class="act"><button class="btn" data-a="newItem">+ Ítem</button></div></div>
- <section class="card">${it.length?it.map(i=>{const s=stock(i.id),low=N(i.min)>0&&s<=N(i.min),op=openI===i.id;const mv=op?L('movs').filter(m=>m.item===i.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)):[];
- return `<div class="it"><div><button class="lnk" style="padding:0;min-height:0;color:inherit;text-align:left" data-a="togI" data-id="${esc(i.id)}"><b style="font-size:18px">${esc(i.nombre)}</b></button><br><small class="mut">${esc(i.cat)}${N(i.min)?' · mínimo '+nf(i.min)+' '+esc(i.und):''}</small> ${low?'<span class="chip w">Reponer</span>':''}</div>
+inventario(){if(!S.obras[OB])return noObra();const all=byO('items').sort((a,b)=>String(a.nombre).localeCompare(b.nombre));
+ const cats=[...new Set([...CATI,...all.map(i=>i.cat||'Otro')])].filter(c=>all.some(i=>(i.cat||'Otro')===c));if(IC&&!cats.includes(IC))IC='';
+ const lowN=all.filter(i=>N(i.min)>0&&stock(i.id)<=N(i.min)).length;
+ const row=i=>{const s=stock(i.id),low=N(i.min)>0&&s<=N(i.min),op=openI===i.id;const mv=op?L('movs').filter(m=>m.item===i.id).sort((a,b)=>b.fecha.localeCompare(a.fecha)):[];
+ return `<div class="it">${okImg(i.ifoto)?`<button class="ith" data-a="viewItem" data-id="${esc(i.id)}" aria-label="Ver foto de ${esc(i.nombre)}"><img class="ith" style="border:0" alt="" src="${esc(i.ifoto)}"></button>`:`<button class="ith" data-a="editItem" data-id="${esc(i.id)}" aria-label="Agregar foto">${esc(String(i.nombre||'?')[0].toUpperCase())}</button>`}
+ <div><button class="lnk" style="padding:0;min-height:0;color:inherit;text-align:left" data-a="togI" data-id="${esc(i.id)}"><b style="font-size:18px">${esc(i.nombre)}</b></button><br><small class="mut">${N(i.min)?'Mínimo '+nf(i.min)+' '+esc(i.und):'Sin mínimo'}</small> ${low?'<span class="chip w">Reponer</span>':''}</div>
  <div style="text-align:right"><span class="stk">${nf(s)}</span> <small>${esc(i.und)}</small></div>
  <div class="act" style="grid-column:1/-1"><button class="btn3" data-a="mov" data-id="${esc(i.id)}" data-t="ent">+ Entrada</button><button class="btn3" data-a="mov" data-id="${esc(i.id)}" data-t="sal">− Salida</button><button class="lnk" data-a="editItem" data-id="${esc(i.id)}">Editar</button></div>
- ${op?`<div style="grid-column:1/-1">${mv.length?`<table><tbody>${mv.map(m=>`<tr><td>${sdate(m.fecha)}</td><td>${m.t==='sal'?'Salida':'Entrada'}${m.nota?' · '+esc(m.nota):''}</td><td class="n"><b>${m.t==='sal'?'−':'+'}${nf(m.cant)}</b></td><td><button class="ib" data-a="delMov" data-id="${esc(m.id)}">Quitar</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Sin movimientos.</p>'}</div>`:''}</div>`}).join(''):`<div class="empty"><h2>Arma tu almacén</h2><p>Registra cemento, fierro, herramientas y EPP. Cada entrada o salida actualiza el stock y te avisa cuando toca reponer.</p><button class="btn" data-a="newItem">+ Primer ítem</button></div>`}</section>`},
-
+ ${op?`<div style="grid-column:1/-1">${mv.length?`<table><tbody>${mv.map(m=>`<tr><td>${sdate(m.fecha)}</td><td>${m.t==='sal'?'Salida':'Entrada'}${m.nota?' · '+esc(m.nota):''}</td><td class="n"><b>${m.t==='sal'?'−':'+'}${nf(m.cant)}</b></td><td><button class="ib" data-a="delMov" data-id="${esc(m.id)}">Quitar</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Sin movimientos.</p>'}</div>`:''}</div>`};
+ return `<div class="top"><div><h1>Inventario</h1><p class="mut">Almacén de este proyecto: ${all.length} ítems${lowN?' · '+lowN+' por reponer':''}</p></div><div class="act"><button class="btn" data-a="newItem">+ Ítem</button></div></div>
+ ${all.length?`<div class="tabs"><button class="${IC?'':'on'}" data-a="ic" data-id="">Todas (${all.length})</button>${cats.map(c=>`<button class="${IC===c?'on':''}" data-a="ic" data-id="${esc(c)}">${esc(c)} (${all.filter(i=>(i.cat||'Otro')===c).length})</button>`).join('')}</div>
+ ${cats.filter(c=>!IC||IC===c).map(c=>{const its=all.filter(i=>(i.cat||'Otro')===c);return `<section class="card"><div class="hd"><h2>${esc(c)}</h2><span class="mut">${its.length} ${its.length===1?'ítem':'ítems'}</span></div>${its.map(row).join('')}</section>`}).join('')}`
+ :`<section class="card"><div class="empty"><h2>Arma tu almacén</h2><p>Registra cemento, fierro, herramientas y EPP, con su foto y categoría. Cada entrada o salida actualiza el stock y te avisa cuando toca reponer.</p><button class="btn" data-a="newItem">+ Primer ítem</button></div></section>`}`},
 bitacora(){if(!S.obras[OB])return noObra();
  return `<div class="top"><div><h1>Bitácora</h1><p class="mut">Lo que pasa en obra, apuntado en el momento</p></div><div class="act"><button class="btn" data-a="note">+ Nota</button></div></div>
  <input class="search" id="nq" placeholder="Buscar en notas" value="${esc(NQ)}" aria-label="Buscar en notas">
@@ -639,15 +650,16 @@ $('#view').addEventListener('change',e=>{const t=e.target;
  else if(t.id==='ch'){C_.h=t.value;saveC();upConc()}
  else if(t.id==='cfc'){C_.fc=t.value;saveC();upConc()}
  else if(t.id==='adate'&&t.value){AD=t.value;render(true)}
+ else if(t.id==='qdia'&&S.obras[OB]){put('obras',{...S.obras[OB],qd:t.value});setTimeout(()=>render(true),0);toast('Quincenas desde el día '+t.value)}
  else if(t.dataset.he){setMark(t.dataset.he,{he:t.value},true)}});
 
 /* ---------- formularios ---------- */
 const partOpts=()=>byO('partidas').sort((a,b)=>String(a.cod).localeCompare(String(b.cod),'es',{numeric:true})).map(p=>[p.id,(p.cod?p.cod+' · ':'')+p.desc+' ('+p.und+')']);
-const IMGK={foto:['Foto',300,.75],dniA:['DNI (frente)',900,.6],dniR:['DNI (reverso)',900,.6]};
+const IMGK={ifoto:['Foto del ítem',600,.7],foto:['Foto',300,.75],dniA:['DNI (frente)',900,.6],dniR:['DNI (reverso)',900,.6]};
 const okImg=u=>u&&/^data:image\//.test(u);
-function imgsHTML(IM){return `<div class="imgs">${Object.entries(IMGK).map(([k,[l]])=>`<div><span>${l}</span><span class="pv" id="pv_${k}">${okImg(IM[k])?`<img alt="" src="${esc(IM[k])}">`:'<small>Sin imagen</small>'}</span><button type="button" data-a="pickImg" data-k="${k}">${okImg(IM[k])?'Cambiar':'Subir'}</button>${okImg(IM[k])?`<button type="button" data-a="rmImg" data-k="${k}">Quitar</button>`:''}</div>`).join('')}</div>`}
+function imgsHTML(IM){return `<div class="imgs">${Object.keys(IM).map(k=>[k,IMGK[k]]).map(([k,[l]])=>`<div><span>${l}</span><span class="pv" id="pv_${k}">${okImg(IM[k])?`<img alt="" src="${esc(IM[k])}">`:'<small>Sin imagen</small>'}</span><button type="button" data-a="pickImg" data-k="${k}">${okImg(IM[k])?'Cambiar':'Subir'}</button>${okImg(IM[k])?`<button type="button" data-a="rmImg" data-k="${k}">Quitar</button>`:''}</div>`).join('')}</div>`}
 let imgKey='';
-function obraSheet(o){sheet({title:o?'Editar proyecto':'Nuevo proyecto',data:o,fields:[{k:'nombre',l:'Nombre del proyecto',req:1,full:1,ph:'Ej. Condominio Las Lomas – Torre B'},{k:'cliente',l:'Contratista general',full:1},{k:'ubic',l:'Ubicación',full:1},{k:'inicio',l:'Inicio',t:'date',d:today()},{k:'fin',l:'Fin previsto',t:'date'},{k:'contrato',l:'Monto de tu subcontrato (S/)',t:'num',full:1}],
+function obraSheet(o){sheet({title:o?'Editar proyecto':'Nuevo proyecto',data:o,fields:[{k:'nombre',l:'Nombre del proyecto',req:1,full:1,ph:'Ej. Condominio Las Lomas – Torre B'},{k:'cliente',l:'Contratista general',full:1},{k:'ubic',l:'Ubicación',full:1},{k:'inicio',l:'Inicio',t:'date',d:today()},{k:'fin',l:'Fin previsto',t:'date'},{k:'contrato',l:'Monto de tu subcontrato (S/)',t:'num'},{k:'qd',l:'Día de inicio de quincena',t:'sel',o:[...Array(15)].map((_,i)=>[String(i+1),'Día '+(i+1)]),d:'1'}],
  save:v=>{const id=put('obras',{...(o||{}),...v});OB=id;LS.set('obra360.obra',OB);render(true)},
  remove:o&&(()=>ask('¿Eliminar el proyecto “'+o.nombre+'” y todos sus registros?',()=>{['partidas','metrados','asis','fin','items','notas','cubic','pagos'].forEach(c=>L(c).filter(x=>x.obra===o.id).forEach(x=>del(c,x.id)));const its=new Set(L('items').filter(i=>i.obra===o.id).map(i=>i.id));L('movs').filter(m=>its.has(m.item)).forEach(m=>del('movs',m.id));del('obras',o.id);OB='';closeSheet()},'Eliminar proyecto'))})}
 function partidaSheet(p){sheet({title:p?'Editar partida':'Nueva partida',data:p,fields:[{k:'cod',l:'Código',ph:'02.01'},{k:'und',l:'Unidad',t:'sel',o:UNI,d:'m2'},{k:'desc',l:'Descripción',req:1,full:1,ph:'Tarrajeo de muros interiores'},{k:'pu',l:'Precio unitario (S/)',t:'num',req:1},{k:'hab',l:'Metrado habilitado',t:'num'},{k:'obs',l:'Observación',full:1}],
@@ -665,8 +677,8 @@ function trabSheet(t){const IM={foto:t?.foto||'',dniA:t?.dniA||'',dniR:t?.dniR||
 function finSheet(f,tipo){tipo=f?.tipo||tipo||FT;const co=tipo==='cobro';
  sheet({title:(f?'Editar ':'Nuevo ')+(co?'cobro':'gasto'),data:f||{fecha:today(),cat:'Materiales'},fields:co?[{k:'fecha',l:'Fecha',t:'date'},{k:'monto',l:'Monto recibido (S/)',t:'num',req:1},{k:'desc',l:'Concepto',full:1,ph:'Valorización N° 3, adelanto…',req:1},{k:'doc',l:'Comprobante / operación',full:1}]:[{k:'fecha',l:'Fecha',t:'date'},{k:'monto',l:'Monto (S/)',t:'num',req:1},{k:'cat',l:'Categoría',t:'sel',o:CATG.map(c=>[c,c]),full:1},{k:'desc',l:'Detalle',full:1,req:1,ph:'20 bolsas de cemento'},{k:'doc',l:'Boleta / factura',full:1}],
  save:v=>{put('fin',{...(f||{}),...v,tipo,obra:OB})},remove:f&&(()=>{del('fin',f.id);closeSheet()})})}
-function itemSheet(i){sheet({title:i?'Editar ítem':'Nuevo ítem',data:i||{cat:'Material',und:'und'},fields:[{k:'nombre',l:'Nombre',req:1,full:1,ph:'Cemento tipo I'},{k:'cat',l:'Tipo',t:'sel',o:CATI.map(c=>[c,c])},{k:'und',l:'Unidad',ph:'bolsa, m3, kg, und'},{k:'min',l:'Stock mínimo',t:'num'},...(i?[]:[{k:'ini',l:'Stock inicial',t:'num'}])],
- save:v=>{const ini=N(v.ini);delete v.ini;const id=put('items',{...(i||{}),...v,obra:OB});if(ini)put('movs',{item:id,t:'ent',cant:ini,fecha:today(),nota:'Stock inicial'})},
+function itemSheet(i){const IM={ifoto:i?.ifoto||''};sheet({img:IM,extra:imgsHTML(IM),title:i?'Editar ítem':'Nuevo ítem',data:i||{cat:'Material',und:'und'},fields:[{k:'nombre',l:'Nombre',req:1,full:1,ph:'Cemento tipo I'},{k:'cat',l:'Categoría',t:'sel',o:CATI.map(c=>[c,c])},{k:'und',l:'Unidad',ph:'bolsa, m3, kg, und'},{k:'min',l:'Stock mínimo',t:'num'},...(i?[]:[{k:'ini',l:'Stock inicial',t:'num'}])],
+ save:v=>{const ini=N(v.ini);delete v.ini;const id=put('items',{...(i||{}),...v,...IM,obra:OB});if(ini)put('movs',{item:id,t:'ent',cant:ini,fecha:today(),nota:'Stock inicial'})},
  remove:i&&(()=>ask('¿Eliminar el ítem y su historial?',()=>{L('movs').filter(m=>m.item===i.id).forEach(m=>del('movs',m.id));del('items',i.id);closeSheet()},'Eliminar'))})}
 function movSheet(iid,t){const i=S.items[iid];sheet({title:(t==='sal'?'Salida de ':'Entrada de ')+i.nombre,data:{fecha:today()},fields:[{k:'cant',l:'Cantidad ('+i.und+')',t:'num',req:1},{k:'fecha',l:'Fecha',t:'date'},{k:'nota',l:t==='sal'?'Destino / quién retira':'Proveedor / guía',full:1}],
  calc:v=>'Quedará: '+nf(stock(iid)+(t==='sal'?-1:1)*N(v.cant))+' '+i.und,save:v=>{put('movs',{...v,item:iid,t})}})}
@@ -727,9 +739,9 @@ const ACT={
  dPrev:()=>{AD=addD(AD,-1);render(true)},dNext:()=>{AD=addD(AD,1);render(true)},dHoy:()=>{AD=today();render(true)},goHoy:()=>{AD=today()},
  copyPl:()=>{const Q=quin(qKey(AD)),o=S.obras[OB];const txt=`Planilla ${o?.nombre||''}\n${qLabel(Q.k)}\n\n${Q.rows.map(r=>`${r.t.nombre}: ${nf(r.d,1)} días${r.he?', '+nf(r.he,1)+' h extra':''} → ${money(r.pay)}`).join('\n')}\n\nTotal: ${money(Q.tot)}`;(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Planilla copiada'),()=>saveFile('planilla.txt',txt))},
  qPrev:()=>{AD=qDays(qShift(qKey(AD),-1))[0];render(true)},qNext:()=>{AD=qDays(qShift(qKey(AD),1))[0];render(true)},
- payQ:()=>{const k=qKey(AD),id=OB+'_'+k;if(S.pagos[id]){del('pagos',id);return}put('pagos',{id,obra:OB,q:k,fecha:today(),monto:+quin(k).tot.toFixed(2)});toast('Quincena marcada como pagada')},
+ payQ:()=>{const k=qKey(AD),id=OB+'_'+k,pg=pagoDe(k);if(pg){del('pagos',pg.id);return}put('pagos',{id,obra:OB,q:k,fecha:today(),monto:+quin(k).tot.toFixed(2)});toast('Quincena marcada como pagada')},
  ft:e=>{FT=e.dataset.id;render(true)},newFin:()=>finSheet(null,FT),editFin:e=>finSheet(S.fin[e.dataset.id]),
- newItem:()=>itemSheet(),editItem:e=>itemSheet(S.items[e.dataset.id]),mov:e=>movSheet(e.dataset.id,e.dataset.t),togI:e=>{openI=openI===e.dataset.id?'':e.dataset.id;render(true)},delMov:e=>del('movs',e.dataset.id),
+ newItem:()=>itemSheet(),ic:e=>{IC=e.dataset.id;render(true)},viewItem:e=>{const i=S.items[e.dataset.id];if(!i)return;sheet({title:i.nombre,ok:'Cerrar',fields:[],extra:`<p class="mut" style="grid-column:1/-1;margin:0">${esc(i.cat||'')} · stock ${nf(stock(i.id))} ${esc(i.und)}</p>`+(okImg(i.ifoto)?`<img class="big-img" alt="" src="${esc(i.ifoto)}">`:''),save:()=>{}})},editItem:e=>itemSheet(S.items[e.dataset.id]),mov:e=>movSheet(e.dataset.id,e.dataset.t),togI:e=>{openI=openI===e.dataset.id?'':e.dataset.id;render(true)},delMov:e=>del('movs',e.dataset.id),
  saveCub:()=>{if(!S.obras[OB]){toast('Primero crea un proyecto');return}const R=concR();if(!R.neto){toast('Ingresa las medidas');return}const T=TIPOS[C_.t];
   sheet({title:'Guardar cubicación',data:{fecha:today(),ubic:''},fields:[{k:'ubic',l:'Ubicación',full:1,ph:'Vereda frontal, losa nivel 2…'},{k:'fecha',l:'Fecha',t:'date'}],calc:()=>T.n+': '+nf(R.tot,3)+' m³',save:v=>{put('cubic',{...v,obra:OB,t:C_.t,tn:T.n,g:T.g,vol:+R.tot.toFixed(4),neto:+R.neto.toFixed(4),cem:+R.cem.toFixed(2),fc:C_.fc});toast('Cubicación guardada')}})},
  cubToMet:()=>{if(!S.obras[OB]){toast('Primero crea un proyecto');return}const R=concR();if(!R.neto){toast('Ingresa las medidas');return}toMet(R.neto,'',TIPOS[C_.t].n+' · cubicación','m3')},
